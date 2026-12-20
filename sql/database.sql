@@ -1,88 +1,87 @@
-create database student_task_manager;
+CREATE DATABASE student_task_manager;
 
-use student_task_manager;
+USE student_task_manager;
 
-create table students
+CREATE TABLE students
 (
-student_id int primary key auto_increment,
-first_name varchar(100),
-last_name varchar(100),
-gender varchar(20),
-mobile_number varchar(20),
-email varchar(100),
-course_name varchar(100),
-admission_date date
+    student_id INT PRIMARY KEY AUTO_INCREMENT,
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+    gender VARCHAR(20),
+    mobile_number VARCHAR(20),
+    email VARCHAR(100),
+    course_name VARCHAR(100),
+    admission_date DATE
 );
 
-insert into students
+INSERT INTO students
 (
-first_name,
-last_name,
-gender,
-mobile_number,
-email,
-course_name,
-admission_date
+    first_name,
+    last_name,
+    gender,
+    mobile_number,
+    email,
+    course_name,
+    admission_date
 )
-values
+VALUES
 (
-'pooja',
-'patil',
-'female',
-'7875414255',
-'poojacintamanipatil2006@gmail.com',
-'python',
-CURDATE()
+    'pooja',
+    'patil',
+    'female',
+    '7875414255',
+    'poojacintamanipatil2006@gmail.com',
+    'python',
+    CURDATE()
 );
-use student_task_manager;
-select * from students;
+
+SELECT * FROM students;
 
 CREATE TABLE attendance
 (
-   attendance_id INT PRIMARY KEY AUTO_INCREMENT,
-   student_id INT,
-   attendance_date DATE,
-   attendance_status VARCHAR(20),
-   foreign key(student_id)
-   REFERENCES students(student_id)
-);  
+    attendance_id INT PRIMARY KEY AUTO_INCREMENT,
+    student_id INT,
+    attendance_date DATE,
+    attendance_status VARCHAR(20),
+    remarks TEXT,
+    FOREIGN KEY (student_id)
+    REFERENCES students(student_id)
+);
 
-show databases;
+SHOW DATABASES;
 
-create table tasks
+CREATE TABLE tasks
 (
-   task_id int auto_increment primary key,
-   task_name varchar(100) not null,
-   due_date date,
-   maximum_marks int not null default 100,
-   task_desription text
-  );
-show tables;
+    task_id INT AUTO_INCREMENT PRIMARY KEY,
+    task_name VARCHAR(100) NOT NULL,
+    due_date DATE,
+    maximum_marks INT NOT NULL DEFAULT 100,
+    task_description TEXT
+);
 
-describe attendance;
+SHOW TABLES;
 
-alter table attendance
-add column remarks text;
-
+DESCRIBE attendance;
 
 SELECT
-     students.first_name,
-     students.last_name,
-     attendance.attendance_date,
-	 attendance.attendance_status
-from attendance
+    students.first_name,
+    students.last_name,
+    attendance.attendance_date,
+    attendance.attendance_status
+FROM attendance
 INNER JOIN students
-ON attendance.student_id = students.student_id
+ON attendance.student_id = students.student_id;
 
-    CREATE TABLE student_tasks
+CREATE TABLE student_tasks
 (
     student_task_id INT PRIMARY KEY AUTO_INCREMENT,
     student_id INT,
     task_id INT,
-    marks_obtained INT,
+    assigned_date DATE,
+    submission_status VARCHAR(20) DEFAULT 'Pending',
+    marks_obtained INT DEFAULT 0,
     submission_date DATE,
-    submission_status VARCHAR(50),
-    remarks text,
+    remarks TEXT,
     FOREIGN KEY (student_id)
     REFERENCES students(student_id),
     FOREIGN KEY (task_id)
@@ -106,10 +105,8 @@ INSERT INTO users
 VALUES
 (
     'Pooja',
-    'Pooja06',
+    'pooja06',
     'Pooja Patil'
 );
-show tables;
 
- 
-
+SHOW TABLES;

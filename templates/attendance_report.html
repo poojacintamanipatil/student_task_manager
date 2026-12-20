@@ -11,7 +11,7 @@
     <thead class="table-dark">
 
         <tr>
-            <th>ID</th>
+            <th>Sr. No.</th>
             <th>Student Name</th>
             <th>Course</th>
             <th>Date</th>
@@ -27,7 +27,7 @@
 
         <tr>
 
-            <td>{{ record.attendance_id }}</td>
+            <td>{{ loop.index }}</td>
 
             <td>
                 {{ record.first_name }}

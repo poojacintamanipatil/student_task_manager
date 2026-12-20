@@ -6,7 +6,6 @@ app = Flask(__name__)
 
 app.secret_key = "student_task_manager"
 
-
 # LOGIN PAGE
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -34,9 +33,7 @@ def login():
         if users:
             session['users_id'] = users['user_id']
             session['full_name'] = users['full_name']
-
-            return redirect('/')
-
+            return redirect('/dashboard')
         else:
             return render_template(
                 'login.html',
@@ -53,22 +50,20 @@ def login():
 # LOGOUT ROUTE
 @app.route('/logout')
 def logout():
-
     session.clear()
-
-    return redirect('/')
-
+    return redirect('/login')
 
 ## HOME / DASHBOARD PAGE
 @app.route('/')
+def index():
+    session.clear()
+    return redirect('/login')
+
+@app.route('/dashboard')
 def home():
 
     if 'users_id' not in session:
-        return render_template(
-            'login.html',
-            error=None,
-            show_profile=True
-        )
+        return redirect('/login')
 
     connection = get_database_connection()
     cursor = connection.cursor()
@@ -95,6 +90,7 @@ def home():
         total_attendance=total_attendance,
         total_assignments=total_assignments
     )
+
 # ADD STUDENT PAGE
 @app.route('/add_student/', methods=['GET', 'POST'])
 def add_student():
@@ -116,38 +112,24 @@ def add_student():
 
         query = """
             INSERT INTO students(
-                first_name,
-                last_name,
-                gender,
-                mobile_number,
-                email,
-                course_name,
-                admission_date
+                first_name, last_name, gender, mobile_number,
+                email, course_name, admission_date
             )
             VALUES (%s, %s, %s, %s, %s, %s, CURDATE())
         """
 
-        cursor.execute(
-            query,
-            (
-                first_name,
-                last_name,
-                gender,
-                mobile_number,
-                email,
-                course_name
-            )
-        )
+        cursor.execute(query, (
+            first_name, last_name, gender,
+            mobile_number, email, course_name
+        ))
 
         connection.commit()
-
         cursor.close()
         connection.close()
 
         return redirect('/students')
 
     return render_template('add_student.html')
-
 
 # ALL STUDENTS PAGE
 @app.route('/students/')
@@ -159,10 +141,7 @@ def students():
     connection = get_database_connection()
     cursor = connection.cursor(dictionary=True)
 
-    query = "SELECT * FROM students"
-
-    cursor.execute(query)
-
+    cursor.execute("SELECT * FROM students")
     student_list = cursor.fetchall()
 
     cursor.close()
@@ -172,7 +151,6 @@ def students():
         'students.html',
         students=student_list
     )
-
 
 # EDIT STUDENT
 @app.route('/edit_student/<int:student_id>', methods=['GET', 'POST'])
@@ -195,43 +173,26 @@ def edit_student(student_id):
 
         query = """
             UPDATE students
-            SET
-                first_name = %s,
-                last_name = %s,
-                gender = %s,
-                mobile_number = %s,
-                email = %s,
-                course_name = %s
+            SET first_name = %s, last_name = %s, gender = %s,
+                mobile_number = %s, email = %s, course_name = %s
             WHERE student_id = %s
         """
 
-        cursor.execute(
-            query,
-            (
-                first_name,
-                last_name,
-                gender,
-                mobile_number,
-                email,
-                course_name,
-                student_id
-            )
-        )
+        cursor.execute(query, (
+            first_name, last_name, gender,
+            mobile_number, email, course_name, student_id
+        ))
 
         connection.commit()
-
         cursor.close()
         connection.close()
 
         return redirect('/students')
 
-    query = """
-        SELECT * FROM students
-        WHERE student_id = %s
-    """
-
-    cursor.execute(query, (student_id,))
-
+    cursor.execute(
+        "SELECT * FROM students WHERE student_id = %s",
+        (student_id,)
+    )
     student = cursor.fetchone()
 
     cursor.close()
@@ -241,7 +202,6 @@ def edit_student(student_id):
         'edit_student.html',
         student=student
     )
-
 
 # DELETE STUDENT
 @app.route('/delete_student/<int:student_id>')
@@ -253,20 +213,24 @@ def delete_student(student_id):
     connection = get_database_connection()
     cursor = connection.cursor()
 
-    query = """
-        DELETE FROM students
-        WHERE student_id = %s
-    """
-
-    cursor.execute(query, (student_id,))
+    cursor.execute(
+        "DELETE FROM attendance WHERE student_id = %s",
+        (student_id,)
+    )
+    cursor.execute(
+        "DELETE FROM student_tasks WHERE student_id = %s",
+        (student_id,)
+    )
+    cursor.execute(
+        "DELETE FROM students WHERE student_id = %s",
+        (student_id,)
+    )
 
     connection.commit()
-
     cursor.close()
     connection.close()
 
     return redirect('/students')
-
 
 # ATTENDANCE PAGE
 @app.route('/attendance', methods=['GET', 'POST'])
@@ -287,39 +251,24 @@ def attendance():
 
         query = """
             INSERT INTO attendance
-            (
-                student_id,
-                attendance_date,
-                attendance_status,
-                remarks
-            )
+            (student_id, attendance_date, attendance_status, remarks)
             VALUES (%s, %s, %s, %s)
         """
 
-        cursor.execute(
-            query,
-            (
-                student_id,
-                attendance_date,
-                attendance_status,
-                remarks
-            )
-        )
+        cursor.execute(query, (
+            student_id, attendance_date,
+            attendance_status, remarks
+        ))
 
         connection.commit()
-
         cursor.close()
         connection.close()
 
         return redirect('/attendance')
 
-    query = """
-        SELECT * FROM students
-        ORDER BY first_name ASC
-    """
-
-    cursor.execute(query)
-
+    cursor.execute(
+        "SELECT * FROM students ORDER BY first_name ASC"
+    )
     student_list = cursor.fetchall()
 
     cursor.close()
@@ -329,7 +278,6 @@ def attendance():
         'attendance.html',
         students=student_list
     )
-
 
 # ATTENDANCE REPORT
 @app.route('/attendance_report')
@@ -350,17 +298,13 @@ def attendance_report():
             students.first_name,
             students.last_name,
             students.course_name
-
         FROM attendance
-
         INNER JOIN students
             ON attendance.student_id = students.student_id
-
         ORDER BY attendance.attendance_id DESC
     """
 
     cursor.execute(query)
-
     attendance_list = cursor.fetchall()
 
     cursor.close()
@@ -370,7 +314,6 @@ def attendance_report():
         'attendance_report.html',
         attendance_records=attendance_list
     )
-
 
 # ADD TASK PAGE
 @app.route('/add_task', methods=['GET', 'POST'])
@@ -391,33 +334,23 @@ def add_task():
 
         query = """
             INSERT INTO tasks(
-                task_name,
-                task_description,
-                due_date,
-                maximum_marks
+                task_name, task_description, due_date, maximum_marks
             )
             VALUES (%s, %s, %s, %s)
         """
 
-        cursor.execute(
-            query,
-            (
-                task_name,
-                task_description,
-                due_date,
-                maximum_marks
-            )
-        )
+        cursor.execute(query, (
+            task_name, task_description,
+            due_date, maximum_marks
+        ))
 
         connection.commit()
-
         cursor.close()
         connection.close()
 
         return redirect('/tasks')
 
     return render_template('add_task.html')
-
 
 # ALL TASKS PAGE
 @app.route('/tasks')
@@ -429,13 +362,9 @@ def tasks():
     connection = get_database_connection()
     cursor = connection.cursor(dictionary=True)
 
-    query = """
-        SELECT * FROM tasks
-        ORDER BY task_id DESC
-    """
-
-    cursor.execute(query)
-
+    cursor.execute(
+        "SELECT * FROM tasks ORDER BY task_id DESC"
+    )
     task_list = cursor.fetchall()
 
     cursor.close()
@@ -445,7 +374,6 @@ def tasks():
         'tasks.html',
         tasks=task_list
     )
-
 
 # ASSIGN TASK
 @app.route('/assign_task', methods=['GET', 'POST'])
@@ -468,31 +396,19 @@ def assign_task():
 
         query = """
             INSERT INTO student_tasks (
-                student_id,
-                task_id,
-                assigned_date,
-                marks_obtained,
-                submission_date,
-                submission_status,
-                remarks
+                student_id, task_id, assigned_date,
+                marks_obtained, submission_date,
+                submission_status, remarks
             )
             VALUES (%s, %s, CURDATE(), %s, %s, %s, %s)
         """
 
-        cursor.execute(
-            query,
-            (
-                student_id,
-                task_id,
-                marks_obtained,
-                submission_date,
-                submission_status,
-                remarks
-            )
-        )
+        cursor.execute(query, (
+            student_id, task_id, marks_obtained,
+            submission_date, submission_status, remarks
+        ))
 
         connection.commit()
-
         cursor.close()
         connection.close()
 
@@ -501,13 +417,11 @@ def assign_task():
     cursor.execute(
         "SELECT * FROM students ORDER BY first_name ASC"
     )
-
     students = cursor.fetchall()
 
     cursor.execute(
         "SELECT * FROM tasks ORDER BY task_id ASC"
     )
-
     tasks = cursor.fetchall()
 
     cursor.close()
@@ -518,7 +432,6 @@ def assign_task():
         students=students,
         tasks=tasks
     )
-
 
 # STUDENT TASKS PAGE
 @app.route('/student_tasks')
@@ -541,20 +454,15 @@ def student_tasks():
             students.last_name,
             tasks.task_name,
             tasks.maximum_marks
-
         FROM student_tasks
-
         INNER JOIN students
             ON student_tasks.student_id = students.student_id
-
         INNER JOIN tasks
             ON student_tasks.task_id = tasks.task_id
-
         ORDER BY student_tasks.student_task_id DESC
     """
 
     cursor.execute(query)
-
     task_list = cursor.fetchall()
 
     cursor.close()
@@ -564,7 +472,6 @@ def student_tasks():
         'student_tasks.html',
         task_records=task_list
     )
-
 
 # ATTENDANCE SUMMARY
 @app.route('/attendance_summary')
@@ -579,39 +486,25 @@ def attendance_summary():
     query = """
         SELECT
             attendance_date,
-
             COUNT(attendance_id) AS total_records,
-
-            SUM(
-                CASE
-                    WHEN attendance_status = 'Present'
-                    THEN 1 ELSE 0
-                END
+            SUM(CASE
+                WHEN LOWER(TRIM(attendance_status)) = 'present'
+                THEN 1 ELSE 0 END
             ) AS total_present,
-
-            SUM(
-                CASE
-                    WHEN attendance_status = 'Absent'
-                    THEN 1 ELSE 0
-                END
+            SUM(CASE
+                WHEN LOWER(TRIM(attendance_status)) = 'absent'
+                THEN 1 ELSE 0 END
             ) AS total_absent,
-
-            SUM(
-                CASE
-                    WHEN attendance_status = 'Leave'
-                    THEN 1 ELSE 0
-                END
+            SUM(CASE
+                WHEN LOWER(TRIM(attendance_status)) = 'leave'
+                THEN 1 ELSE 0 END
             ) AS total_leave
-
         FROM attendance
-
         GROUP BY attendance_date
-
         ORDER BY attendance_date
     """
 
     cursor.execute(query)
-
     attendance_summary_record = cursor.fetchall()
 
     cursor.close()
@@ -621,7 +514,6 @@ def attendance_summary():
         'attendance_summary.html',
         attendance_summary_record=attendance_summary_record
     )
-
 
 # STUDENT PERFORMANCE REPORT
 @app.route('/performance_report')
@@ -639,36 +531,25 @@ def performance_report():
             students.first_name,
             students.last_name,
             students.course_name,
-
             COUNT(student_tasks.student_task_id) AS total_tasks,
-
             SUM(student_tasks.marks_obtained) AS total_marks,
-
             AVG(student_tasks.marks_obtained) AS average_marks,
-
-            SUM(
-                CASE
-                    WHEN student_tasks.submission_status = 'Submitted'
-                    THEN 1 ELSE 0
-                END
+            SUM(CASE
+                WHEN LOWER(TRIM(student_tasks.submission_status)) = 'submitted'
+                THEN 1 ELSE 0 END
             ) AS submitted_tasks
-
         FROM students
-
         LEFT JOIN student_tasks
             ON students.student_id = student_tasks.student_id
-
         GROUP BY
             students.student_id,
             students.first_name,
             students.last_name,
             students.course_name
-
         ORDER BY total_marks DESC
     """
 
     cursor.execute(query)
-
     performance_records = cursor.fetchall()
 
     cursor.close()
@@ -678,7 +559,6 @@ def performance_report():
         'performance_report.html',
         performance_report=performance_records
     )
-
 
 # STUDENT TASK REPORT
 @app.route('/student_task_report')
@@ -701,20 +581,15 @@ def student_task_report():
             tasks.maximum_marks,
             student_tasks.submission_date,
             student_tasks.remarks
-
         FROM student_tasks
-
         INNER JOIN students
             ON student_tasks.student_id = students.student_id
-
         INNER JOIN tasks
             ON student_tasks.task_id = tasks.task_id
-
         ORDER BY student_tasks.student_task_id DESC
     """
 
     cursor.execute(query)
-
     task_records = cursor.fetchall()
 
     cursor.close()
@@ -724,7 +599,6 @@ def student_task_report():
         'student_task_report.html',
         task_records=task_records
     )
-
 
 # RUN APPLICATION
 if __name__ == '__main__':

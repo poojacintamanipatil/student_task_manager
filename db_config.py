@@ -1,11 +1,11 @@
-import os
+
 import mysql.connector
 
 def get_database_connection():
     return mysql.connector.connect(
-        host=os.environ.get("DB_HOST", "localhost"),
-        user=os.environ.get("DB_USER", "root"),
-        password=os.environ.get("DB_PASSWORD", ""),
-        database=os.environ.get("DB_NAME", "student_task_manager"),
-        port=int(os.environ.get("DB_PORT", 3306))
+        host="gateway01.ap-southeast-1.prod.aws.tidbcloud.com",
+        user="2ojzbba8Z1bPyDk.root",
+        password="8MvGBzRCFRXp6c2E",
+        database="student_task_manager",
+        port=4000
     )
